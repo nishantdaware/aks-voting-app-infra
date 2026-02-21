@@ -1,0 +1,26 @@
+replicaCount: 3
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
+frontend:
+  image:
+    repository: dockersamples/examplevotingapp_vote
+    tag: latest
+    pullPolicy: Always
+
+  service:
+    type: LoadBalancer
+    port: 80
+
+backend:
+  image:
+    repository: redis
+    tag: "7.0"
+    pullPolicy: IfNotPresent
+
+  service:
+    port: 6379

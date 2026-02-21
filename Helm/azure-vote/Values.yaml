@@ -1,0 +1,62 @@
+# Default replica count
+replicaCount: 3
+
+# Default deployment strategy (safe production strategy)
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
+# Frontend configuration
+frontend:
+  name: azure-vote-front
+
+  image:
+    repository: dockersamples/examplevotingapp_vote
+    tag: latest
+    pullPolicy: Always
+
+  service:
+    type: LoadBalancer
+    port: 80
+
+  containerPort: 80
+
+  env:
+    REDIS: azure-vote-back
+
+
+# Backend configuration
+backend:
+  name: azure-vote-back
+
+  image:
+    repository: redis
+    tag: "7.0"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 6379
+
+  containerPort: 6379
+
+
+# Resource limits (optional but good practice)
+resources:
+  frontend:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+  backend:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
