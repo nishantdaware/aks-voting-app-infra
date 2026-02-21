@@ -1,0 +1,7 @@
+apiVersion: v2
+name: azure-vote
+description: Azure Voting App Helm Chart
+type: application
+
+version: 1.0.0        # Helm chart version
+appVersion: "1.0.0"   # Application version
