@@ -1,9 +1,10 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .Values.frontend.name }}
+  name: {{ .Values.frontend.name }}-{{ .Values.activeColor }}
   labels:
     app: {{ .Values.frontend.name }}
+    version: {{ .Values.activeColor }}
 
 spec:
   replicas: {{ .Values.replicaCount }}
@@ -19,11 +20,13 @@ spec:
   selector:
     matchLabels:
       app: {{ .Values.frontend.name }}
+      version: {{ .Values.activeColor }}
 
   template:
     metadata:
       labels:
         app: {{ .Values.frontend.name }}
+        version: {{ .Values.activeColor }}
 
     spec:
       containers:
