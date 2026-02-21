@@ -1,8 +1,10 @@
-# README.md (Production-grade version)
+# README.md
 
 # AKS Voting App Deployment using Terraform and Helm
 
-This project demonstrates provisioning an Azure Kubernetes Service (AKS) cluster using Terraform and deploying a containerized voting application using Helm with support for multiple deployment strategies, versioning, and rollback.
+This project demonstrates provisioning an Azure Kubernetes Service (AKS) cluster using Terraform and deploying a containerized voting application using Helm with support for multiple deployment strategies, versioning, traffic switching, and rollback.
+
+The project showcases real production deployment strategies including RollingUpdate, Recreate, and Blue-Green deployments.
 
 ---
 
@@ -15,6 +17,7 @@ Application Components:
 - Platform: Azure Kubernetes Service (AKS)
 - Infrastructure provisioning: Terraform
 - Application deployment: Helm
+- Traffic routing: Kubernetes Service (LoadBalancer)
 
 ---
 
@@ -71,10 +74,11 @@ kubectl get svc
 
 # Deployment Strategies Implemented
 
-This project demonstrates two Kubernetes deployment strategies:
+This project demonstrates three Kubernetes deployment strategies:
 
-* RollingUpdate
-* Recreate
+* RollingUpdate (Zero downtime)
+* Recreate (Full replacement)
+* Blue-Green (Traffic switching deployment)
 
 ---
 
@@ -154,18 +158,79 @@ Key Characteristics:
 * All old pods terminated first
 * New pods created after termination
 * Temporary downtime occurs
-* Used for breaking or incompatible changes
+* Used when breaking or incompatible changes exist
 
 ---
 
-# Strategy Comparison
+# Blue-Green Deployment Strategy (Zero Downtime Traffic Switching)
 
-| Feature           | RollingUpdate | Recreate         |
-| ----------------- | ------------- | ---------------- |
-| Downtime          | No            | Yes              |
-| Pod replacement   | Gradual       | Immediate        |
-| Availability      | High          | Temporary outage |
-| Recommended usage | Production    | Breaking changes |
+Blue-Green deployment runs two identical environments:
+
+* BLUE → Current production version
+* GREEN → New version
+
+Traffic switching is controlled using Kubernetes Service selector.
+
+Configured using:
+
+```
+blue.yaml
+green.yaml
+```
+
+Deploy GREEN environment:
+
+```bash
+helm upgrade azure-vote ./Helm/azure-vote -f Helm/azure-vote/green.yaml
+```
+
+Pods created:
+
+```
+azure-vote-front-green-xxxxx   Running
+```
+
+Service routes traffic to GREEN pods.
+
+Switch to BLUE environment:
+
+```bash
+helm upgrade azure-vote ./Helm/azure-vote -f Helm/azure-vote/blue.yaml
+```
+
+Pods created:
+
+```
+azure-vote-front-blue-xxxxx   Running
+```
+
+Service selector updated automatically:
+
+```yaml
+selector:
+  app: azure-vote-front
+  version: blue
+```
+
+Traffic instantly switches to BLUE pods.
+
+Key Characteristics:
+
+* Zero downtime traffic switching
+* Instant rollback capability
+* Both environments isolated
+* Safest deployment strategy for production systems
+
+---
+
+# Deployment Strategy Comparison
+
+| Feature          | RollingUpdate | Recreate  | Blue-Green             |
+| ---------------- | ------------- | --------- | ---------------------- |
+| Downtime         | No            | Yes       | No                     |
+| Pod replacement  | Gradual       | Immediate | Instant traffic switch |
+| Rollback speed   | Medium        | Slow      | Instant                |
+| Production usage | Very common   | Limited   | Enterprise-grade       |
 
 ---
 
@@ -184,6 +249,7 @@ REVISION  STATUS      DESCRIPTION
 1         deployed    Install complete
 2         deployed    Upgrade complete
 3         deployed    Upgrade complete
+4         deployed    Rollback to revision
 ```
 
 ---
@@ -193,32 +259,16 @@ REVISION  STATUS      DESCRIPTION
 Rollback to previous version:
 
 ```bash
-helm rollback azure-vote 1
+helm rollback azure-vote 2
 ```
 
 Verify rollback:
 
 ```bash
-kubectl describe deployment azure-vote-front
+kubectl get pods
 ```
 
-Output:
-
-```
-StrategyType: RollingUpdate
-```
-
-Helm creates a new revision during rollback.
-
----
-
-# Scaling Application
-
-Scale frontend replicas:
-
-```bash
-kubectl scale deployment azure-vote-front --replicas=3
-```
+Helm restores previous deployment configuration automatically.
 
 ---
 
@@ -226,6 +276,13 @@ kubectl scale deployment azure-vote-front --replicas=3
 
 ```bash
 kubectl get svc azure-vote-front
+```
+
+Example Output:
+
+```
+NAME               TYPE           EXTERNAL-IP
+azure-vote-front   LoadBalancer   20.xx.xx.xx
 ```
 
 Access application:
@@ -238,40 +295,44 @@ http://<external-ip>
 
 # Key DevOps Concepts Demonstrated
 
-Infrastructure as Code using Terraform
-Kubernetes Deployments and Services
-Helm chart creation and templating
-RollingUpdate and Recreate strategies
-Helm versioning and rollback
-Zero downtime deployment
-Release lifecycle management
+* Infrastructure as Code using Terraform
+* AKS cluster provisioning
+* Helm chart creation and templating
+* RollingUpdate deployment strategy
+* Recreate deployment strategy
+* Blue-Green deployment strategy
+* Helm versioning and rollback
+* Kubernetes Service based traffic switching
+* Zero downtime deployments
+* Release lifecycle management
 
 ---
 
 # Tools and Technologies Used
 
-Azure Kubernetes Service (AKS)
-Terraform
-Helm
-Docker
-Kubernetes
-Redis
+* Azure Kubernetes Service (AKS)
+* Terraform
+* Helm
+* Kubernetes
+* Docker
+* Redis
 
 ---
 
 # Production Best Practices Demonstrated
 
-Helm based deployment
-Version controlled releases
-Rollback capability
-Multiple deployment strategies
-Infrastructure as Code
-Declarative configuration
+* Infrastructure as Code
+* Helm-based deployments
+* Multiple deployment strategies
+* Traffic-controlled releases
+* Version-controlled deployments
+* Safe rollback capability
+* Zero downtime release management
 
 ---
 
 # Outcome
 
-Successfully deployed and managed a production-style Kubernetes application with full lifecycle management including deployment, upgrade, strategy switching, and rollback.
+Successfully deployed and managed a production-grade Kubernetes application on AKS demonstrating RollingUpdate, Recreate, and Blue-Green deployment strategies with Helm versioning, traffic switching, and rollback support.
 
 ---
