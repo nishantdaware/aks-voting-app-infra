@@ -4,5 +4,5 @@ data "azurerm_resource_group" "lab" {
 
 variable "subscription_id" {
     type = string
-    default = "9734ed68-621d-47ed-babd-269110dbacb1"
+    default = "9734ed68-621d-47ed-babd-269110dbacb1" # UPDATE THIS with the subscription id from your lab dashboard
 }
