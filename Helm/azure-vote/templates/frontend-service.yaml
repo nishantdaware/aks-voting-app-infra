@@ -8,6 +8,7 @@ spec:
 
   selector:
     app: {{ .Values.frontend.name }}
+    version: {{ .Values.activeColor }}
 
   ports:
   - port: {{ .Values.frontend.service.port }}
